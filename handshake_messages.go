@@ -1492,6 +1492,7 @@ func (m *certificateMsg) unmarshal(data []byte) bool {
 }
 
 type certificateMsgTLS13 struct {
+	original     []byte // [uTLS]
 	certificate  Certificate
 	ocspStapling bool
 	scts         bool
@@ -1554,7 +1555,7 @@ func marshalCertificate(b *cryptobyte.Builder, certificate Certificate) {
 }
 
 func (m *certificateMsgTLS13) unmarshal(data []byte) bool {
-	*m = certificateMsgTLS13{}
+	*m = certificateMsgTLS13{original: data} // [uTLS]
 	s := cryptobyte.String(data)
 
 	var context cryptobyte.String
@@ -1570,6 +1571,17 @@ func (m *certificateMsgTLS13) unmarshal(data []byte) bool {
 
 	return true
 }
+
+// [uTLS SECTION BEGIN]
+// originalBytes returns the Certificate message as received, so that the
+// transcript hashes the bytes the server signed in CertificateVerify. marshal
+// does not reproduce every message: it writes the leaf's OCSP staple before
+// its SCTs, and drops unknown extensions and extensions on other certificates.
+func (m *certificateMsgTLS13) originalBytes() []byte {
+	return m.original
+}
+
+// [uTLS SECTION END]
 
 func unmarshalCertificate(s *cryptobyte.String, certificate *Certificate) bool {
 	var certList cryptobyte.String
